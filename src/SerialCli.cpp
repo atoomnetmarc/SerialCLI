@@ -99,6 +99,20 @@ namespace cli {
                 break;
             }
 
+            /* A quoted argument ends at a quote before a space or the line end. */
+            if (*p == '"') {
+                char *end = p + 1;
+                while ((end = strchr(end, '"')) != nullptr && end[1] != ' ' && end[1] != '\0') {
+                    end++;
+                }
+                if (end != nullptr) {
+                    *end = '\0';
+                    argv[argc++] = p + 1;
+                    p = end + 1;
+                    continue;
+                }
+            }
+
             argv[argc++] = p;
             p += strcspn(p, " ");
             if (*p == ' ') {

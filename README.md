@@ -7,6 +7,7 @@ A running firmware is a black box. SerialCLI gives you a serial command line to 
 ## What you get
 
 - Register case-insensitive commands to read state, change settings and trigger actions at runtime.
+- Double quotes keep spaces in an argument: `wifi "My network"`. An argument that starts with a quote but has no closing quote is used as typed.
 - Generated `help` output from the command table, with a title per project.
 - No UART dependency and no heap allocation; buffers and the command table are compile-time sized.
 

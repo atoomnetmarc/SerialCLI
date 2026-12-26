@@ -10,6 +10,7 @@
 #include <cassert>
 #include <cstdio>
 #include <string>
+#include <vector>
 
 namespace {
     struct Fixture {
@@ -150,6 +151,19 @@ namespace {
         f.feed("StAtE\r\n");
         assert(calls == 3);
     }
+
+    /* Verify that double quotes keep spaces in an argument. */
+    void testQuotedArguments() {
+        Fixture f;
+        std::vector<std::string> args;
+        assert(f.cli.registerCommand({"set", [&](int argc, char **argv) { args.assign(argv + 1, argv + argc); }, "Set"}));
+        f.feed("set \"My  net\" \"a\"b c\" plain\r\n");
+        assert((args == std::vector<std::string>{"My  net", "a\"b c", "plain"}));
+        f.feed("set \"\" x\"y z\r\n");
+        assert((args == std::vector<std::string>{"", "x\"y", "z"}));
+        f.feed("set \"open end\r\n");
+        assert((args == std::vector<std::string>{"\"open", "end"}));
+    }
 }
 
 int main() {
@@ -162,5 +176,6 @@ int main() {
     testUnknownCommand();
     testWritefTruncation();
     testCaseInsensitive();
+    testQuotedArguments();
     return 0;
 }
