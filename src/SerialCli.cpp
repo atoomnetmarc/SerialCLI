@@ -7,18 +7,17 @@
 
 #include "SerialCli.h"
 
-#include <algorithm>
-#include <array>
-#include <cstdarg>
-#include <cstdio>
-#include <cstring>
-#include <utility>
+#include <stdarg.h>
+#include <stdio.h>
+#include <string.h>
 
+#ifndef __AVR__
 #include <strings.h>
+#endif
 
 namespace cli {
     SerialCli::SerialCli(OutputCallback onOutput, const char *helpTitle)
-        : _onOutput(std::move(onOutput)), _helpTitle(helpTitle != nullptr ? helpTitle : "Serial commands") {
+        : _onOutput(onOutput), _helpTitle(helpTitle != nullptr ? helpTitle : "Serial commands") {
         if (!_onOutput) {
             _onOutput = [](const char *data, size_t len) {
                 (void)data;
@@ -65,7 +64,7 @@ namespace cli {
                 _buffer[_pos] = '\0';
                 _pos = 0;
                 _onOutput("\r\n", 2);
-                dispatch(_buffer.data());
+                dispatch(_buffer);
             }
             return;
         }
@@ -89,7 +88,7 @@ namespace cli {
          * this costs no extra stack on the SAMD21.
          */
         constexpr size_t MAX_ARGS = 16;
-        std::array<char *, MAX_ARGS> argv{};
+        char *argv[MAX_ARGS] = {};
         int argc = 0;
 
         char *p = line;
@@ -125,13 +124,13 @@ namespace cli {
         }
 
         if (strcasecmp(argv[0], "help") == 0) {
-            cmdHelp(argc, argv.data());
+            cmdHelp(argc, argv);
             return;
         }
 
         for (size_t i = 0; i < _commandCount; ++i) {
             if (strcasecmp(_commands[i].name, argv[0]) == 0) {
-                _commands[i].handler(argc, argv.data());
+                _commands[i].handler(argc, argv);
                 return;
             }
         }
@@ -160,9 +159,8 @@ namespace cli {
             return;
         }
 
-        len = static_cast<int>(std::min(static_cast<size_t>(len), sizeof(line) - 1));
-
-        _onOutput(line, static_cast<size_t>(len));
+        /* vsnprintf returns the length without truncation. */
+        _onOutput(line, strlen(line));
     }
 
     size_t SerialCli::commandCount(void) const {
@@ -182,8 +180,7 @@ namespace cli {
         char header[96];
         int len = snprintf(header, sizeof(header), "=== %s ===\r\n", _helpTitle);
         if (len > 0) {
-            size_t outLen = std::min(static_cast<size_t>(len), sizeof(header) - 1);
-            _onOutput(header, outLen);
+            _onOutput(header, strlen(header));
         }
 
         for (size_t i = 0; i < _commandCount; ++i) {

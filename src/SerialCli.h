@@ -7,9 +7,12 @@
 
 #pragma once
 
-#include <array>
-#include <cstddef>
+#include <stddef.h>
+
+/* The AVR toolchain has no C++ standard library. */
+#ifndef __AVR__
 #include <functional>
+#endif
 
 /*
  * Compile-time budget. Each project overrides these through build_flags so the
@@ -24,13 +27,19 @@
 #endif
 
 namespace cli {
+#ifdef __AVR__
+    using CommandHandler = void (*)(int argc, char **argv);
+    using OutputCallback = void (*)(const char *data, size_t len);
+#else
+    using CommandHandler = std::function<void(int argc, char **argv)>;
+    using OutputCallback = std::function<void(const char *data, size_t len)>;
+#endif
+
     struct CommandDef {
         const char *name;
-        std::function<void(int argc, char **argv)> handler;
+        CommandHandler handler;
         const char *help;
     };
-
-    using OutputCallback = std::function<void(const char *data, size_t len)>;
 
     /*
      * Push-driven command line. The owner feeds received characters with
@@ -67,9 +76,9 @@ namespace cli {
     private:
         OutputCallback _onOutput;
         const char *_helpTitle;
-        std::array<CommandDef, MAX_COMMANDS> _commands{};
+        CommandDef _commands[MAX_COMMANDS] = {};
         size_t _commandCount = 0;
-        std::array<char, INPUT_BUFFER_SIZE> _buffer{};
+        char _buffer[INPUT_BUFFER_SIZE] = {};
         size_t _pos = 0;
 
         /* Dispatch a complete, mutable command line. */

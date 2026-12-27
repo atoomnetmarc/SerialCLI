@@ -10,6 +10,7 @@ A running firmware is a black box. SerialCLI gives you a serial command line to 
 - Double quotes keep spaces in an argument: `wifi "My network"`. An argument that starts with a quote but has no closing quote is used as typed.
 - Generated `help` output from the command table, with a title per project.
 - No UART dependency and no heap allocation; buffers and the command table are compile-time sized.
+- Runs on an AVR too. The AVR toolchain has no `std::function`, so the callbacks there are plain functions or lambdas without captures.
 
 ## Usage
 
@@ -17,7 +18,7 @@ The [`example-project`](example-project/src/main.cpp) sketch shows the full setu
 
 ## Testing
 
-Run `make test` to build and run the host tests with the system C++ compiler.
+Run `make test` to build and run the host tests with the system C++ compiler. Run `make test-avr` to check that the library compiles with `avr-g++`.
 
 ## License
 
