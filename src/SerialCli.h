@@ -10,8 +10,20 @@
 #include <stddef.h>
 
 /* The AVR toolchain has no C++ standard library. */
-#ifndef __AVR__
+#ifdef __AVR__
+#include <avr/pgmspace.h>
+#else
 #include <functional>
+#endif
+
+/*
+ * Text for a command name, a help text or the help title. On an AVR this text
+ * is in flash, so that it takes no RAM. Use the macro inside a function.
+ */
+#ifdef __AVR__
+#define CLI_TEXT(text) PSTR(text)
+#else
+#define CLI_TEXT(text) (text)
 #endif
 
 /*
@@ -35,6 +47,7 @@ namespace cli {
     using OutputCallback = std::function<void(const char *data, size_t len)>;
 #endif
 
+    /* On an AVR, name and help point to flash: use CLI_TEXT. */
     struct CommandDef {
         const char *name;
         CommandHandler handler;
@@ -52,8 +65,8 @@ namespace cli {
         static constexpr size_t MAX_COMMANDS = CLI_MAX_COMMANDS;
         static constexpr size_t INPUT_BUFFER_SIZE = CLI_INPUT_BUFFER_SIZE;
 
-        /* Construct the parser with an output callback and optional help title. */
-        explicit SerialCli(OutputCallback onOutput, const char *helpTitle = "Serial commands");
+        /* Construct the parser with an output callback and optional help title. On an AVR, the title points to flash. */
+        explicit SerialCli(OutputCallback onOutput, const char *helpTitle = nullptr);
 
         /* Register a command, replacing an existing name; false on invalid input or a full table. */
         bool registerCommand(const CommandDef &cmd);
@@ -83,6 +96,9 @@ namespace cli {
 
         /* Dispatch a complete, mutable command line. */
         void dispatch(char *line);
+
+        /* Write a CLI_TEXT string, and return its length. */
+        size_t writeText(const char *text);
 
         /* Print the help header and one line per registered command. */
         void cmdHelp(int argc, char **argv);

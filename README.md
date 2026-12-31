@@ -10,7 +10,7 @@ A running firmware is a black box. SerialCLI gives you a serial command line to 
 - Double quotes keep spaces in an argument: `wifi "My network"`. An argument that starts with a quote but has no closing quote is used as typed.
 - Generated `help` output from the command table, with a title per project.
 - No UART dependency and no heap allocation; buffers and the command table are compile-time sized.
-- Runs on an AVR too. The AVR toolchain has no `std::function`, so the callbacks there are plain functions or lambdas without captures.
+- Runs on an AVR too. The AVR toolchain has no `std::function`, so the callbacks there are plain functions or lambdas without captures. The command names, the help texts and the title are in flash there: write them as `CLI_TEXT("state")`. On other platforms this macro changes nothing.
 
 ## Usage
 

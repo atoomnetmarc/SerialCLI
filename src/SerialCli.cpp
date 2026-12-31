@@ -7,6 +7,7 @@
 
 #include "SerialCli.h"
 
+#include <ctype.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
@@ -16,8 +17,38 @@
 #endif
 
 namespace cli {
+    /* Read one character of a CLI_TEXT string. */
+    static char readText(const char *text) {
+#ifdef __AVR__
+        return pgm_read_byte(text);
+#else
+        return *text;
+#endif
+    }
+
+    /* Compare a string with a CLI_TEXT string without regard to ASCII case. */
+    static bool isText(const char *string, const char *text) {
+#ifdef __AVR__
+        return strcasecmp_P(string, text) == 0;
+#else
+        return strcasecmp(string, text) == 0;
+#endif
+    }
+
+    /* Compare two CLI_TEXT strings without regard to ASCII case. */
+    static bool isSameText(const char *a, const char *b) {
+        while (tolower(readText(a)) == tolower(readText(b))) {
+            if (readText(a) == '\0') {
+                return true;
+            }
+            a++;
+            b++;
+        }
+        return false;
+    }
+
     SerialCli::SerialCli(OutputCallback onOutput, const char *helpTitle)
-        : _onOutput(onOutput), _helpTitle(helpTitle != nullptr ? helpTitle : "Serial commands") {
+        : _onOutput(onOutput), _helpTitle(helpTitle) {
         if (!_onOutput) {
             _onOutput = [](const char *data, size_t len) {
                 (void)data;
@@ -29,13 +60,13 @@ namespace cli {
     }
 
     bool SerialCli::registerCommand(const CommandDef &cmd) {
-        if (cmd.name == nullptr || cmd.name[0] == '\0' || !cmd.handler) {
+        if (cmd.name == nullptr || readText(cmd.name) == '\0' || !cmd.handler) {
             return false;
         }
 
         /* Re-registering a name replaces the earlier definition. */
         for (size_t i = 0; i < _commandCount; ++i) {
-            if (strcasecmp(_commands[i].name, cmd.name) == 0) {
+            if (isSameText(_commands[i].name, cmd.name)) {
                 _commands[i] = cmd;
                 return true;
             }
@@ -123,19 +154,34 @@ namespace cli {
             return;
         }
 
-        if (strcasecmp(argv[0], "help") == 0) {
+        if (isText(argv[0], CLI_TEXT("help"))) {
             cmdHelp(argc, argv);
             return;
         }
 
         for (size_t i = 0; i < _commandCount; ++i) {
-            if (strcasecmp(_commands[i].name, argv[0]) == 0) {
+            if (isText(argv[0], _commands[i].name)) {
                 _commands[i].handler(argc, argv);
                 return;
             }
         }
 
-        writef("Unknown command: '%s'. Try 'help'.\r\n", argv[0]);
+        writeText(CLI_TEXT("Unknown command: '"));
+        write(argv[0]);
+        writeText(CLI_TEXT("'. Try 'help'.\r\n"));
+    }
+
+    size_t SerialCli::writeText(const char *text) {
+#ifdef __AVR__
+        size_t len = 0;
+        for (char c; (c = readText(text + len)) != '\0'; ++len) {
+            _onOutput(&c, 1);
+        }
+        return len;
+#else
+        write(text);
+        return strlen(text);
+#endif
     }
 
     void SerialCli::write(const char *text) {
@@ -147,7 +193,6 @@ namespace cli {
     }
 
     void SerialCli::writef(const char *format, ...) {
-        /* 160 bytes hold an 18-character name, its help text, and the line ending. */
         char line[160];
 
         va_list args;
@@ -176,15 +221,22 @@ namespace cli {
     }
 
     void SerialCli::cmdHelp([[maybe_unused]] int argc, [[maybe_unused]] char **argv) {
+        constexpr size_t NAME_WIDTH = 18;
 
-        char header[96];
-        int len = snprintf(header, sizeof(header), "=== %s ===\r\n", _helpTitle);
-        if (len > 0) {
-            _onOutput(header, strlen(header));
-        }
+        writeText(CLI_TEXT("=== "));
+        writeText(_helpTitle != nullptr ? _helpTitle : CLI_TEXT("Serial commands"));
+        writeText(CLI_TEXT(" ===\r\n"));
 
         for (size_t i = 0; i < _commandCount; ++i) {
-            writef("  %-18s %s\r\n", _commands[i].name, _commands[i].help != nullptr ? _commands[i].help : "");
+            writeText(CLI_TEXT("  "));
+            for (size_t len = writeText(_commands[i].name); len < NAME_WIDTH; ++len) {
+                writeText(CLI_TEXT(" "));
+            }
+            writeText(CLI_TEXT(" "));
+            if (_commands[i].help != nullptr) {
+                writeText(_commands[i].help);
+            }
+            writeText(CLI_TEXT("\r\n"));
         }
     }
 }
