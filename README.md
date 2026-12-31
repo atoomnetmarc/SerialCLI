@@ -18,6 +18,8 @@ The [`example-project`](example-project/src/main.cpp) sketch shows the full setu
 
 ## Demo
 
+Try SerialCLI in your browser: <https://atoomnetmarc.github.io/SerialCLI/>
+
 The browser demo runs the example project on an emulated ESP32-C5, with a serial console that you can type in. See [how it works](demo/README.md).
 
 ## Testing
