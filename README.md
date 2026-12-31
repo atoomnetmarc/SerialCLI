@@ -16,6 +16,10 @@ A running firmware is a black box. SerialCLI gives you a serial command line to 
 
 The [`example-project`](example-project/src/main.cpp) sketch shows the full setup on a seeed_xiao_esp32c5: output callback, three commands and the feed loop.
 
+## Demo
+
+The browser demo runs the example project on an emulated ESP32-C5, with a serial console that you can type in. See [how it works](demo/README.md).
+
 ## Testing
 
 Run `make test` to build and run the host tests with the system C++ compiler. Run `make test-avr` to check that the library compiles with `avr-g++`.
