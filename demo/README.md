@@ -2,6 +2,8 @@
 
 This demo runs the [example project](../example-project/src/main.cpp) on an emulated ESP32-C5 in the browser. The page shows the XIAO ESP32-C5 board with its user LED and the serial console. The visitor installs nothing.
 
+`www/demo.css` gives the page the look of [DevicePortal](https://github.com/atoomnetmarc/DevicePortal).
+
 ## Build and run
 
 You need PlatformIO and curl. Python 3 serves the site.
